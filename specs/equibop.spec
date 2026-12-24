@@ -40,7 +40,7 @@
 %global __requires_exclude ^libffmpeg\.so
 
 Name:           equibop
-Version:        3.3.0
+Version:        3.3.8
 Release:        %autorelease
 Summary:        A snappy Discord desktop client
 License:        GPL-3.0-or-later
