@@ -48,6 +48,7 @@ jobs:
         uses: actions/checkout@v6.0.2
         with:
           repository: ${{ github.repository }}
+          ref: ${{ github.ref_name }}
       # Steps run as root inside the container while the bind-mounted workspace
       # is owned by the runner user (uid 1001), so git rejects the repository as
       # dubiously owned. actions/checkout only records safe.directory in a
@@ -59,12 +60,32 @@ jobs:
       - name: Patch spec and metainfo version
         run: |
           version_no_v="${{ needs.GetLatestVersion.outputs.VERSION_NO_V }}"
-          sed -i "s/^Version:.*/Version:        ${version_no_v}/" specs/equibop.spec
-          sed -i "s|<release version=\"[^\"]*\" date=\"[^\"]*\"|<release version=\"${version_no_v}\" date=\"$(date +%F)\"|" sources/org.equicord.equibop.metainfo.xml
+          current_version=$(awk '/^Version:/ {print $2}' specs/equibop.spec)
+          if [ "$current_version" = "$version_no_v" ]; then
+            echo "Committed spec already at $version_no_v"
+          else
+            sed -i "s/^Version:.*/Version:        ${version_no_v}/" specs/equibop.spec
+            sed -i "s|<release version=\"[^\"]*\" date=\"[^\"]*\"|<release version=\"${version_no_v}\" date=\"$(date +%F)\"|" sources/org.equicord.equibop.metainfo.xml
+          fi
           head -12 specs/equibop.spec
       - name: Validate curated AppStream metadata
         run: |
           appstreamcli validate --no-net sources/org.equicord.equibop.metainfo.xml
+      - name: Commit version bump
+        run: |
+          WS="$GITHUB_WORKSPACE"
+          if git -C "$WS" diff --quiet -- specs sources; then
+            echo "Committed metadata already at the latest release"
+            exit 0
+          fi
+          version_no_v="${{ needs.GetLatestVersion.outputs.VERSION_NO_V }}"
+          git -C "$WS" config user.name "github-actions[bot]"
+          git -C "$WS" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$WS" add specs sources
+          git -C "$WS" commit -m "ci: update committed version to ${version_no_v}" -m "Co-authored-by: DeepSeek V4.1 Flash <deepseek-v4.1-flash@deepseek.ai>"
+          branch=$(git -C "$WS" branch --show-current)
+          git -C "$WS" pull --rebase origin "$branch"
+          git -C "$WS" push origin "$branch"
       - name: Configure copr-cli
         run: |
           mkdir -p $HOME/.config
@@ -228,7 +249,10 @@ jobs:
           RPM_ARM64="$HOME/rpmbuild/SOURCES/equibop-$VERSION_NO_V.aarch64.rpm"
           verify_rpm "$RPM_X64" "https://github.com/$REPO_DEV/$REPO_NAME/releases/download/$VERSION/latest-linux.yml"
           verify_rpm "$RPM_ARM64" "https://github.com/$REPO_DEV/$REPO_NAME/releases/download/$VERSION/latest-linux-arm64.yml"
-          rpmbuild -bs equibop.spec
+          # Local smoke build before submitting to COPR: both architectures
+          # must build from the SRPM payload.
+          rpmbuild -ba equibop.spec 2>&1 | tail -15
+          rpmbuild -bb --target aarch64 equibop.spec 2>&1 | tail -5
           SRPM=$(ls $HOME/rpmbuild/SRPMS/equibop-*.src.rpm | head -1)
           echo "Submitting $SRPM to COPR"
           copr-cli build --nowait ${{ env.COPR_PROJECT }} "$SRPM"
