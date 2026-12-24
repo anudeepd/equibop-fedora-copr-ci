@@ -183,6 +183,7 @@ jobs:
           VERSION: ${{ needs.GetLatestVersion.outputs.VERSION }}
           VERSION_NO_V: ${{ needs.GetLatestVersion.outputs.VERSION_NO_V }}
         run: |
+          set -o pipefail
           rpmdev-setuptree
           # Force builds get a unique Release so we never collide with an
           # existing NVR in COPR (duplicate NVRs desync repodata from the
