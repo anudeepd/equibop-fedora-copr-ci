@@ -19,9 +19,6 @@ addFilter("binary-or-shlib-defines-rpath")
 # appear in no DT_NEEDED, so the generator cannot see them; kept at parity
 # with the upstream RPM (see Requires in the spec).
 addFilter("explicit-lib-dependency")
-# The prebuilt arrpc helper is non-PIE by design; inherent to the upstream
-# blob, same class as the unstripped binaries above.
-addFilter("position-independent-executable-suggested")
 # chrome-sandbox ships mode 0755 (not setuid) and runs via user namespaces;
 # the setgroups finding is pattern-based and does not apply.
 addFilter("missing-call-to-setgroups-before-setuid")

@@ -147,5 +147,5 @@ appstreamcli validate --no-net %{buildroot}%{_metainfodir}/org.equicord.equibop.
 # release), exactly as the earlier forced builds in these projects did.
 
 %changelog
-* Sat Sep 12 2026 Anudeep D <anudeepd2@gmail.com> - 3.3.0-1
+* Sat Sep 12 2026 Anudeep D <anudeepd2@gmail.com> - 3.3.8-1
 - Initial Fedora repackaging of upstream prebuilt RPM (x86_64 + aarch64)
