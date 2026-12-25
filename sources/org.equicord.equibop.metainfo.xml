@@ -31,7 +31,7 @@
     <binary>equibop</binary>
   </provides>
   <releases>
-    <release version="3.3.8" date="2026-12-24"/>
+    <release version="3.3.8" date="2026-12-20"/>
   </releases>
   <content_rating type="oars-1.1"/>
 </component>
